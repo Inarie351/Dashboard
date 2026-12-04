@@ -24,6 +24,9 @@ model User {
   role                Role      @default(USER)
   isConfirmed         Boolean   @default(false)
   confirmationToken   String?   @unique
+  // SHA-256 of the emailed password-reset token (the raw token is never stored) + its expiry.
+  passwordResetToken   String?   @unique
+  passwordResetExpires DateTime?
   // Set when the user turns on public dashboard sharing; null means sharing is off.
   shareToken          String?   @unique
   createdAt           DateTime  @default(now())

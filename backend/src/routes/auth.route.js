@@ -28,6 +28,23 @@ router.post(
   controller.login,
 );
 
+router.post(
+  '/forgot-password',
+  [body('email').isEmail().withMessage('A valid email is required').normalizeEmail()],
+  controller.forgotPassword,
+);
+
+router.post(
+  '/reset-password',
+  [
+    body('token').isString().notEmpty().withMessage('Token is required'),
+    body('password')
+      .isLength({ min: 8 })
+      .withMessage('Password must be at least 8 characters long'),
+  ],
+  controller.resetPassword,
+);
+
 router.get('/me', requireAuth, controller.me);
 
 router.patch(

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { MAILHOG_URL } from '../config';
 
 export default function Register() {
   const { register } = useAuth();
@@ -42,6 +43,16 @@ export default function Register() {
             <span className="font-medium text-brown-700">{form.email}</span>. Confirm your account
             before logging in.
           </p>
+          {MAILHOG_URL && (
+            <a
+              href={MAILHOG_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-4 inline-block rounded-lg bg-brown-600 px-4 py-2 text-sm font-medium text-cream shadow shadow-brown-900/20 hover:bg-brown-500"
+            >
+              Open the inbox (MailHog)
+            </a>
+          )}
           <Link
             to="/login"
             className="mt-6 inline-block text-sm font-medium text-brown-600 hover:text-brown-500"

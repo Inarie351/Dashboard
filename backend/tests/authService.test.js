@@ -171,3 +171,67 @@ describe('authService.login', () => {
     expect(result.user).toEqual({ id: '1', email: 'a@a.com', name: 'A', role: 'USER' });
   });
 });
+
+describe('authService password reset', () => {
+  const { sendPasswordResetEmail } = require('../src/services/mailer');
+  const crypto = require('crypto');
+  const sha = (t) => crypto.createHash('sha256').update(t).digest('hex');
+
+  beforeEach(() => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    sendPasswordResetEmail.mockResolvedValue();
+  });
+  afterEach(() => jest.clearAllMocks());
+
+  it('does nothing, without error, for an unknown email', async () => {
+    prisma.user.findUnique.mockResolvedValue(null);
+    await expect(authService.requestPasswordReset('x@x.com')).resolves.toBeUndefined();
+    expect(sendPasswordResetEmail).not.toHaveBeenCalled();
+  });
+
+  it('stores only the hash of the token and emails the raw token', async () => {
+    prisma.user.findUnique.mockResolvedValue({ id: '1', email: 'a@a.com' });
+    await authService.requestPasswordReset('a@a.com');
+
+    const raw = sendPasswordResetEmail.mock.calls[0][1];
+    const data = prisma.user.update.mock.calls[0][0].data;
+    expect(data.passwordResetToken).toBe(sha(raw));
+    expect(data.passwordResetToken).not.toBe(raw);
+    expect(data.passwordResetExpires.getTime()).toBeGreaterThan(Date.now());
+  });
+
+  it('rejects an expired or unknown token', async () => {
+    prisma.user.findUnique.mockResolvedValue(null);
+    await expect(authService.resetPassword('t', 'newpassword1')).rejects.toMatchObject({
+      status: 400,
+    });
+    prisma.user.findUnique.mockResolvedValue({
+      id: '1',
+      passwordResetExpires: new Date(Date.now() - 1000),
+    });
+    await expect(authService.resetPassword('t', 'newpassword1')).rejects.toMatchObject({
+      status: 400,
+    });
+    expect(prisma.user.update).not.toHaveBeenCalled();
+  });
+
+  it('rejects a short password', async () => {
+    await expect(authService.resetPassword('t', 'short')).rejects.toMatchObject({ status: 400 });
+  });
+
+  it('sets the new password and consumes the token', async () => {
+    prisma.user.findUnique.mockResolvedValue({
+      id: '1',
+      passwordResetExpires: new Date(Date.now() + 60000),
+    });
+    await authService.resetPassword('tok', 'newpassword1');
+
+    expect(prisma.user.findUnique).toHaveBeenCalledWith({
+      where: { passwordResetToken: sha('tok') },
+    });
+    const data = prisma.user.update.mock.calls[0][0].data;
+    expect(await bcrypt.compare('newpassword1', data.passwordHash)).toBe(true);
+    expect(data.passwordResetToken).toBeNull();
+    expect(data.isConfirmed).toBe(true);
+  });
+});

@@ -239,3 +239,26 @@ describe('PATCH /api/auth/me', () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe('password reset routes', () => {
+  afterEach(() => jest.clearAllMocks());
+
+  it('POST /forgot-password answers 200 even for an unknown email', async () => {
+    prisma.user.findUnique.mockResolvedValue(null);
+    const res = await request(app).post('/api/auth/forgot-password').send({ email: 'x@x.com' });
+    expect(res.status).toBe(200);
+  });
+
+  it('POST /forgot-password rejects an invalid email', async () => {
+    const res = await request(app).post('/api/auth/forgot-password').send({ email: 'nope' });
+    expect(res.status).toBe(400);
+  });
+
+  it('POST /reset-password returns 400 for an invalid token', async () => {
+    prisma.user.findUnique.mockResolvedValue(null);
+    const res = await request(app)
+      .post('/api/auth/reset-password')
+      .send({ token: 'bad', password: 'newpassword1' });
+    expect(res.status).toBe(400);
+  });
+});

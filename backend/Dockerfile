@@ -16,4 +16,5 @@ WORKDIR /app/backend
 
 EXPOSE 8080
 
-CMD ["sh", "-c", "npx prisma migrate deploy && node src/index.js"]
+# Retry the migration: a serverless Postgres (Neon) may still be waking up on the first attempt.
+CMD ["sh", "-c", "for i in 1 2 3 4 5; do npx prisma migrate deploy && break; [ $i -eq 5 ] && exit 1; echo 'Database not ready, retrying in 5s...'; sleep 5; done; node src/index.js"]
