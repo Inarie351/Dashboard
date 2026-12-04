@@ -145,7 +145,8 @@ npm run dev:frontend        # http://localhost:5173
    needed) rather than delivered to a real inbox. Open that page, find the email, and click its
    link. Point `SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`/`SMTP_PASS` at a real provider in `.env` to
    deliver actual emails instead — see `.env.example`.
-2. Log in.
+2. Log in. Forgot your password? Use **Forgot password?** on the login page: a reset link (valid
+   1 hour) is emailed the same way as the confirmation link.
 3. Open **Manage services** to subscribe to a no-auth service (weather, RSS, monitoring, maps —
    instant) or connect an OAuth one (GitHub, YouTube — redirects to that provider's login).
 4. On the dashboard, click **+ Add widget**, pick a service and a widget, fill in its config and

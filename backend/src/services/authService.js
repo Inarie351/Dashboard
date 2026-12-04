@@ -3,10 +3,13 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const prisma = require('../config/prisma');
 const { jwtSecret, jwtExpiresIn, adminEmails } = require('../config/env');
-const { sendConfirmationEmail } = require('./mailer');
+const { sendConfirmationEmail, sendPasswordResetEmail } = require('./mailer');
 
 const PASSWORD_MIN_LENGTH = 8;
 const SALT_ROUNDS = 10;
+const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
+
+const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
 
 class AuthError extends Error {
   constructor(message, status = 400) {
@@ -159,7 +162,54 @@ async function deleteAccount(user, password) {
   await prisma.user.delete({ where: { id: user.id } });
 }
 
+// Always resolves the same way whether or not the email exists, so the endpoint can't be used to
+// find out who has an account.
+async function requestPasswordReset(email) {
+  const user = await prisma.user.findUnique({ where: { email } });
+  if (!user) return;
+
+  const token = crypto.randomBytes(32).toString('hex');
+  await prisma.user.update({
+    where: { id: user.id },
+    data: {
+      passwordResetToken: hashToken(token),
+      passwordResetExpires: new Date(Date.now() + RESET_TOKEN_TTL_MS),
+    },
+  });
+
+  try {
+    await sendPasswordResetEmail(email, token);
+  } catch (err) {
+    console.warn(`[auth] Could not send password reset email to ${email}: ${err.message}`);
+  }
+}
+
+async function resetPassword(token, newPassword) {
+  if (!newPassword || newPassword.length < PASSWORD_MIN_LENGTH) {
+    throw new AuthError(`Password must be at least ${PASSWORD_MIN_LENGTH} characters long`);
+  }
+
+  const user = await prisma.user.findUnique({ where: { passwordResetToken: hashToken(token) } });
+  if (!user || !user.passwordResetExpires || user.passwordResetExpires < new Date()) {
+    throw new AuthError('Invalid or expired reset link', 400);
+  }
+
+  await prisma.user.update({
+    where: { id: user.id },
+    data: {
+      passwordHash: await bcrypt.hash(newPassword, SALT_ROUNDS),
+      passwordResetToken: null,
+      passwordResetExpires: null,
+      // Receiving the email proves the user controls this address.
+      isConfirmed: true,
+      confirmationToken: null,
+    },
+  });
+}
+
 module.exports = {
+  requestPasswordReset,
+  resetPassword,
   register,
   confirm,
   login,

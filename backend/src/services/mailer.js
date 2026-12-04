@@ -61,4 +61,20 @@ async function sendConfirmationEmail(email, token) {
   });
 }
 
-module.exports = { sendConfirmationEmail };
+async function sendPasswordResetEmail(email, token) {
+  const resetUrl = `${frontendUrl.replace(/\/$/, '')}/reset-password/${token}`;
+
+  await deliver({
+    to: email,
+    subject: 'Reset your password',
+    text: `Reset your password by visiting: ${resetUrl}\nThis link expires in 1 hour. If you did not ask for it, ignore this email.`,
+    html: `
+      <p>We received a request to reset your password.</p>
+      <p><a href="${resetUrl}">Choose a new password</a></p>
+      <p>Or copy this link: ${resetUrl}</p>
+      <p>This link expires in 1 hour. If you did not ask for it, you can ignore this email.</p>
+    `,
+  });
+}
+
+module.exports = { sendConfirmationEmail, sendPasswordResetEmail };

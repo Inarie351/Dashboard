@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { MAILHOG_URL } from '../config';
 
 export default function Login() {
   const { login } = useAuth();
@@ -64,6 +65,11 @@ export default function Login() {
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full rounded-lg border border-brown-200 bg-white/60 px-3 py-2.5 text-brown-800 placeholder-brown-300 outline-none focus:border-brown-500 focus:ring-1 focus:ring-brown-500"
               />
+              <p className="mt-1.5 text-right text-xs">
+                <Link to="/forgot-password" className="font-medium text-brown-600 hover:underline">
+                  Forgot password?
+                </Link>
+              </p>
             </div>
             {error && (
               <p
@@ -71,6 +77,19 @@ export default function Login() {
                 className="rounded-lg border border-terracotta/30 bg-terracotta-pale/60 px-3 py-2 text-sm text-terracotta"
               >
                 {error}
+                {MAILHOG_URL && error.toLowerCase().includes('confirm your email') && (
+                  <>
+                    {' '}
+                    <a
+                      href={MAILHOG_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium underline"
+                    >
+                      Open the inbox (MailHog)
+                    </a>
+                  </>
+                )}
               </p>
             )}
             <button

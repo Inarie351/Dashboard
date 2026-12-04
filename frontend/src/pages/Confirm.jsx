@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import * as authApi from '../api/auth';
+import { MAILHOG_URL } from '../config';
 
 export default function Confirm() {
   const { token } = useParams();
@@ -59,6 +60,16 @@ export default function Confirm() {
             <p role="alert" className="text-sm text-brown-500">
               {error}
             </p>
+            {MAILHOG_URL && (
+              <a
+                href={MAILHOG_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-3 inline-block text-sm font-medium text-brown-600 hover:text-brown-500"
+              >
+                Open the inbox (MailHog)
+              </a>
+            )}
             <Link
               to="/login"
               className="mt-6 inline-block text-sm font-medium text-brown-600 hover:text-brown-500"

@@ -69,4 +69,33 @@ async function deleteMe(req, res, next) {
   }
 }
 
-module.exports = { register, confirm, login, me, updateMe, deleteMe };
+async function forgotPassword(req, res, next) {
+  if (respondWithValidationErrors(req, res)) return;
+  try {
+    await authService.requestPasswordReset(req.body.email);
+    res.json({ message: 'If an account exists for this email, a reset link has been sent' });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function resetPassword(req, res, next) {
+  if (respondWithValidationErrors(req, res)) return;
+  try {
+    await authService.resetPassword(req.body.token, req.body.password);
+    res.json({ message: 'Password updated, you can now log in' });
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = {
+  forgotPassword,
+  resetPassword,
+  register,
+  confirm,
+  login,
+  me,
+  updateMe,
+  deleteMe,
+};

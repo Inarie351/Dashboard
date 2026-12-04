@@ -23,3 +23,11 @@ export function deleteAccount(password) {
 export function confirm(token) {
   return client.get(`/auth/confirm/${token}`).then((res) => res.data);
 }
+
+export function forgotPassword(email) {
+  return client.post('/auth/forgot-password', { email }).then((res) => res.data);
+}
+
+export function resetPassword(token, password) {
+  return client.post('/auth/reset-password', { token, password }).then((res) => res.data);
+}
