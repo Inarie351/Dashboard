@@ -30,20 +30,33 @@ function parseSender(from) {
 
 async function deliver({ to, subject, text, html }) {
   if (brevoApiKey) {
-    await axios.post(
-      'https://api.brevo.com/v3/smtp/email',
-      {
-        sender: parseSender(mailFrom),
-        to: [{ email: to }],
-        subject,
-        textContent: text,
-        htmlContent: html,
-      },
-      { headers: { 'api-key': brevoApiKey }, timeout: 15000 },
-    );
+    try {
+      await postToBrevo({ to, subject, text, html });
+    } catch (err) {
+      // Brevo explains the refusal in the body (unverified sender, bad key, ...); axios' own
+      // message only says "status code 400".
+      const detail = err.response
+        ? `${err.response.status} ${JSON.stringify(err.response.data)}`
+        : err.message;
+      throw new Error(`Brevo API error: ${detail}`);
+    }
     return;
   }
   await transporter.sendMail({ from: mailFrom, to, subject, text, html });
+}
+
+async function postToBrevo({ to, subject, text, html }) {
+  await axios.post(
+    'https://api.brevo.com/v3/smtp/email',
+    {
+      sender: parseSender(mailFrom),
+      to: [{ email: to }],
+      subject,
+      textContent: text,
+      htmlContent: html,
+    },
+    { headers: { 'api-key': brevoApiKey }, timeout: 15000 },
+  );
 }
 
 async function sendConfirmationEmail(email, token) {
